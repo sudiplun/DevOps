@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Pre-push hook: run formatting + linting before allowing a push.
+# Installed at .git/hooks/pre-push. Source lives in .githooks/pre-push.
+#
+# Setup:
+#   ln -sf ../../.githooks/pre-push .git/hooks/pre-push   (or copy)
+#   chmod +x .git/hooks/pre-push
+
+set -u
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT" || exit 1
+
+RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
+FAIL=0
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+echo "==> pre-push: formatting & lint"
+
+# --- Terraform ---
+if have terraform; then
+  echo "  -> terraform fmt -check"
+  TF_DIRS=$(find . -name '*.tf' -not -path './.terraform/*' -not -path './.git/*' | xargs -n1 dirname 2>/dev/null | sort -u)
+  if [ -n "$TF_DIRS" ]; then
+    while IFS= read -r d; do
+      (cd "$d" && terraform fmt -check -recursive >/dev/null 2>&1) || {
+        echo "${RED}  [terraform fmt] $d needs formatting${NC}"; FAIL=1
+      }
+    done <<< "$TF_DIRS"
+  fi
+else
+  echo "  ${YELLOW}(skip) terraform not installed${NC}"
+fi
+
+if have tflint; then
+  echo "  -> tflint --init && tflint"
+  (cd "$ROOT" && tflint --init >/dev/null 2>&1; tflint >/dev/null 2>&1) || {
+    echo "${RED}  [tflint] lint errors found${NC}"; FAIL=1
+  }
+else
+  echo "  ${YELLOW}(skip) tflint not installed${NC}"
+fi
+
+# --- YAML (Ansible, Compose, Kubernetes) ---
+if have yamllint; then
+  echo "  -> yamllint"
+  yamllint -c .yamllint .ansible .docker .kubernetes .jenkins 2>/dev/null || \
+  yamllint ansible docker kubernetes jenkins 2>/dev/null || {
+    echo "${RED}  [yamllint] yaml lint errors${NC}"; FAIL=1
+  }
+else
+  echo "  ${YELLOW}(skip) yamllint not installed${NC}"
+fi
+
+# --- Dockerfiles ---
+if have hadolint; then
+  echo "  -> hadolint Dockerfiles"
+  while IFS= read -r f; do hadolint "$f" >/dev/null 2>&1 || {
+    echo "${RED}  [hadolint] $f${NC}"; FAIL=1
+  }; done < <(find . -name 'Dockerfile*' -not -path './.git/*')
+else
+  echo "  ${YELLOW}(skip) hadolint not installed${NC}"
+fi
+
+# --- Shell scripts ---
+if have shellcheck; then
+  echo "  -> shellcheck"
+  while IFS= read -r f; do shellcheck "$f" >/dev/null 2>&1 || {
+    echo "${RED}  [shellcheck] $f${NC}"; FAIL=1
+  }; done < <(find . -name '*.sh' -not -path './.git/*')
+else
+  echo "  ${YELLOW}(skip) shellcheck not installed${NC}"
+fi
+
+# --- Ansible ---
+if have ansible-lint; then
+  echo "  -> ansible-lint"
+  ansible-lint ansible >/dev/null 2>&1 || {
+    echo "${RED}  [ansible-lint] playbook lint errors${NC}"; FAIL=1
+  }
+else
+  echo "  ${YELLOW}(skip) ansible-lint not installed${NC}"
+fi
+
+if [ "$FAIL" -ne 0 ]; then
+  echo ""
+  echo "${RED}pre-push: lint/format checks failed. Fix the issues above, or skip with:${NC}"
+  echo "  git push --no-verify"
+  exit 1
+fi
+
+echo "${GREEN}pre-push: all checks passed${NC}"
+exit 0

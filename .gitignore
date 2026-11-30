@@ -1,2 +1,43 @@
+# --- Operating system ---
+.DS_Store
+Thumbs.db
+
+# --- Editor / IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 .opencode/
+
+# --- Terraform / OpenTofu ---
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# --- Packer / Ansible ---
+.packer_cache
+*.retry
+__pycache__/
+*.py[cod]
+
+# --- Docker / Compose ---
 .env
+.env.local
+!*.env.example
+!*.env.sample
+
+# --- Build / artifacts ---
+dist/
+build/
+*.egg-info/
+
+# --- Misc ---
+*.log
+*.png
+*.jpg
+*.jpeg

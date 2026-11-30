@@ -1,0 +1,12 @@
+extends: default
+rules:
+  line-length: disable
+  trailing-spaces: disable
+  empty-lines-end: warning
+  document-start: disable
+  braces: disable
+  brackets: disable
+  quotes: disable
+ignore:
+  - .terraform/**
+  - .git/**

@@ -1,0 +1,58 @@
+---
+# Installs the base packages listed in the 'base.packages' file
+# (one package per line, lines starting with '#' are ignored)
+# on Debian/Ubuntu and RHEL/CentOS/Fedora hosts.
+#
+# Usage:
+#   ansible-playbook playbook.yaml -i <inventory> [-K]
+
+- name: Install base packages
+  hosts: all
+  become: true
+
+  vars:
+    # File containing the package names, one per line.
+    packages_file: "{{ playbook_dir }}/base.packages"
+
+  tasks:
+    - name: Read the package list from file
+      ansible.builtin.set_fact:
+        base_packages: >-
+          {{ lookup('ansible.builtin.file', packages_file)
+             .splitlines()
+             | map('trim')
+             | reject('match', '^#')
+             | reject('equalto', '')
+             | list }}
+
+    - name: Validate the package list
+      ansible.builtin.assert:
+        that:
+          - base_packages is sequence
+          - base_packages is not string
+          - base_packages | length > 0
+        fail_msg: "No valid package names found in {{ packages_file }}"
+
+    - name: Update the apt cache (Debian/Ubuntu)
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Install base packages (dnf - RHEL 8+/CentOS/Fedora/Rocky/Alma)
+      ansible.builtin.dnf:
+        name: "{{ base_packages }}"
+        state: present
+      when: ansible_facts['pkg_mgr'] == 'dnf'
+
+    - name: Install base packages (yum - older RHEL/CentOS 7)
+      ansible.builtin.yum:
+        name: "{{ base_packages }}"
+        state: present
+      when: ansible_facts['pkg_mgr'] == 'yum'
+
+    - name: Install base packages (apt - Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: "{{ base_packages }}"
+        state: present
+      when: ansible_facts['pkg_mgr'] == 'apt'
