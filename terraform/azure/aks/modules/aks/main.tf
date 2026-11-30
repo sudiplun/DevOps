@@ -28,7 +28,7 @@ resource "azurerm_kubernetes_cluster" "main" {
 
   # Enable monitoring
   oms_agent {
-    log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
+    log_analytics_workspace_id      = azurerm_log_analytics_workspace.main.id
     msi_auth_for_monitoring_enabled = true
   }
 
@@ -41,30 +41,30 @@ resource "azurerm_kubernetes_cluster" "main" {
   }
 
   default_node_pool {
-    name           = "system"
-    vm_size        = var.system_node_vm_size
-    node_count     = 2
-    min_count      = 2
-    max_count      = 5
+    name                = "system"
+    vm_size             = var.system_node_vm_size
+    node_count          = 2
+    min_count           = 2
+    max_count           = 5
     enable_auto_scaling = true
-    vnet_subnet_id = var.aks_subnet_id
-    availability_zones = ["1", "2", "3"]
-    os_disk_size_gb = 30
-    mode           = "System"
+    vnet_subnet_id      = var.aks_subnet_id
+    availability_zones  = ["1", "2", "3"]
+    os_disk_size_gb     = 30
+    mode                = "System"
   }
 
   # User node pool
   node_pool {
-    name           = "userpool"
-    vm_size        = var.user_node_vm_size
-    node_count     = 2
-    min_count      = 1
-    max_count      = 5
+    name                = "userpool"
+    vm_size             = var.user_node_vm_size
+    node_count          = 2
+    min_count           = 1
+    max_count           = 5
     enable_auto_scaling = true
-    vnet_subnet_id = var.aks_subnet_id
-    availability_zones = ["1", "2", "3"]
-    os_disk_size_gb = 60
-    mode           = "User"
+    vnet_subnet_id      = var.aks_subnet_id
+    availability_zones  = ["1", "2", "3"]
+    os_disk_size_gb     = 60
+    mode                = "User"
   }
 
   # Cluster autoscaler enabled via node pools above
