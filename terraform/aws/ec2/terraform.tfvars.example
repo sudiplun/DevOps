@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars and adjust as needed.
+
+aws_region   = "us-east-1"
+project_name = "devops-iac"
+environment  = "dev"
+
+# t3.small = 2 vCPU / 2 GiB RAM
+instance_type    = "t3.small"
+root_volume_size = 20
+
+# Name of an existing EC2 key pair for SSH access
+key_name = ""
+
+# Restrict SSH to your own IP for safety, e.g. "203.0.113.10/32"
+ssh_cidr = "0.0.0.0/0"
+
+allowed_http = false
